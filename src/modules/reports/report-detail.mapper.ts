@@ -19,6 +19,7 @@ export type ReportDetailRow = {
   status: Related<{ status_name: string | null }>;
   category: Related<{ id: string; category_name: string | null }>;
   reporter: Related<{
+    id: string;
     username: string | null;
     roles: Related<{ role_name: string | null }>;
     profile: Related<{
@@ -54,6 +55,7 @@ export type ReportDetail = {
   status: ReportStatus;
   imageUrls: string[];
   reporter: {
+    id: string;
     name: string;
     role: UserRole | null;
     className: string | null;
@@ -92,7 +94,7 @@ export const REPORT_DETAIL_SELECT = [
   'updated_by',
   'status(status_name)',
   'category(id, category_name)',
-  'reporter:user!report_reporter_id_fkey(username, roles(role_name), profile(full_name, class, profile_pict))',
+  'reporter:user!report_reporter_id_fkey(id,username, roles(role_name), profile(full_name, class, profile_pict))',
   'reports_votes(count)',
   'reports_comments(count)',
   'recommendations(count)',
@@ -158,6 +160,7 @@ export function toReportDetail(
     status,
     imageUrls: row.image_url ? [row.image_url] : [],
     reporter: {
+      id: reporter?.id ?? '',
       name:
         profile?.full_name?.trim() || reporter?.username?.trim() || 'Pengguna',
       role: toUserRole(first(reporter?.roles)?.role_name),
