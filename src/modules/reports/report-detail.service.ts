@@ -132,8 +132,9 @@ export class ReportDetailService {
 
     const { data, error } = await client
       .from('recommendations')
-      .select('guru_id, reason')
-      .eq('report_id', reportId);
+      .select('id, guru_id, reason, created_at')
+      .eq('report_id', reportId)
+      .order('created_at', { ascending: false });
     if (error) throw error;
     const users = await this.listUsers(
       (data ?? []).map((row) => row.guru_id),
@@ -141,8 +142,10 @@ export class ReportDetailService {
     );
     const byId = new Map(users.map((item) => [item.id, item]));
     return (data ?? []).map((row) => ({
+      id: row.id,
       ...byId.get(row.guru_id),
       reason: row.reason,
+      createdAt: row.created_at,
     }));
   }
 
