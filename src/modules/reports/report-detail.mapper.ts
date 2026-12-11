@@ -97,7 +97,7 @@ export const REPORT_DETAIL_SELECT = [
   'reporter:user!report_reporter_id_fkey(id,username, roles(role_name), profile(full_name, class, profile_pict))',
   'reports_votes(count)',
   'reports_comments(count)',
-  'recommendations(count)',
+  'recommendations(id, reason, created_at, guru:user!recommendations_guru_id_fkey(profile(full_name)))',
   'reports_notes(id, author_id, note_text, created_at, is_delete)',
 ].join(', ');
 
