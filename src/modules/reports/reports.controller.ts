@@ -170,6 +170,30 @@ export class ReportsController {
     return this.reportCommentsService.create(user, id, dto);
   }
 
+  @Patch(':id/comments/:commentId')
+  @UseGuards(RolesGuard)
+  @Roles('siswa')
+  updateComment(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('commentId', ParseUUIDPipe) commentId: string,
+    @Body() dto: CreateReportCommentDto,
+  ) {
+    return this.reportCommentsService.update(user, id, commentId, dto);
+  }
+
+  @Delete(':id/comments/:commentId')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(RolesGuard)
+  @Roles('siswa')
+  removeComment(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('commentId', ParseUUIDPipe) commentId: string,
+  ) {
+    return this.reportCommentsService.remove(user, id, commentId);
+  }
+
   //Report Recommend
   @Post(':id/recommendations')
   @HttpCode(HttpStatus.OK)

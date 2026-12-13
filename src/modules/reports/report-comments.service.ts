@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -115,6 +116,72 @@ export class ReportCommentsService {
       });
     }
     return comment;
+  }
+
+  async update(
+    user: AuthUser,
+    reportId: string,
+    commentId: string,
+    dto: CreateReportCommentDto,
+  ): Promise<ReportComment> {
+    this.assertStudent(user);
+    const commentText = dto.commentText.trim();
+    if (!commentText) {
+      throw new BadRequestException('Komentar tidak boleh kosong.');
+    }
+
+    await this.assertReportInUserSchool(user.id, reportId);
+    const { data, error } = await this.supabaseService
+      .getAdminClient()
+      .from('reports_comments')
+      .update({ comment_text: commentText })
+      .eq('id', commentId)
+      .eq('report_id', reportId)
+      .eq('user_id', user.id)
+      .select('id, report_id, user_id, comment_text, created_at')
+      .maybeSingle();
+
+    if (error) {
+      throw error;
+    }
+    if (!data) {
+      throw new NotFoundException('Komentar tidak ditemukan atau bukan milik Anda.');
+    }
+
+    const [comment] = await this.withAuthors([data]);
+    return comment;
+  }
+
+  async remove(
+    user: AuthUser,
+    reportId: string,
+    commentId: string,
+  ): Promise<{ id: string }> {
+    this.assertStudent(user);
+    await this.assertReportInUserSchool(user.id, reportId);
+    const { data, error } = await this.supabaseService
+      .getAdminClient()
+      .from('reports_comments')
+      .delete()
+      .eq('id', commentId)
+      .eq('report_id', reportId)
+      .eq('user_id', user.id)
+      .select('id')
+      .maybeSingle();
+
+    if (error) {
+      throw error;
+    }
+    if (!data) {
+      throw new NotFoundException('Komentar tidak ditemukan atau bukan milik Anda.');
+    }
+    return { id: data.id as string };
+  }
+
+  private assertStudent(user: AuthUser): void {
+    if (user.role !== 'siswa') {
+      throw new ForbiddenException('Hanya siswa yang dapat mengelola komentar.');
+    }
   }
 
   private async assertReportInUserSchool(
