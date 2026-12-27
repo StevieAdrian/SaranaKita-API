@@ -80,6 +80,7 @@ export class ReportCommentsService {
       throw new BadRequestException('Komentar tidak boleh kosong.');
     }
 
+    this.assertStudent(user);
     await this.assertReportInUserSchool(user.id, reportId);
     const { data, error } = await this.supabaseService
       .getAdminClient()

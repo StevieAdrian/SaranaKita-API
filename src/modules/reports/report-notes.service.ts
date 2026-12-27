@@ -4,8 +4,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { AuthUser } from 'src/common/interfaces/auth-user.interface';
-import { SupabaseService } from 'src/supabase/supabase.service';
+import { AuthUser } from '../../common/interfaces/auth-user.interface';
+import { SupabaseService } from '../../supabase/supabase.service';
 import { CreateReportNoteDto } from './dto/create-report-note.dto';
 
 const NOTE_DELAY_MS = 15 * 60 * 1000;
@@ -18,7 +18,7 @@ export class ReportNotesService {
     return this.supabaseService.getAdminClient();
   }
 
-  private async getOwnedReport(user: AuthUser, reportId: string) {
+  private async getOwnedReport(user: AuthUser, reportId: string, allowAdmin = false) {
     const { data: report, error } = await this.client
       .from('report')
       .select('id, reporter_id, created_at')
@@ -30,6 +30,10 @@ export class ReportNotesService {
 
     if (!report) {
       throw new NotFoundException('Laporan tidak ditemukan.');
+    }
+
+    if (allowAdmin && user.role === 'administrator') {
+      return report;
     }
 
     if (report.reporter_id !== user.id) {
@@ -50,7 +54,7 @@ export class ReportNotesService {
   }
 
   async create(user: AuthUser, reportId: string, dto: CreateReportNoteDto) {
-    await this.getOwnedReport(user, reportId);
+    await this.getOwnedReport(user, reportId, true);
 
     const noteText = dto.note_text.trim();
 
@@ -93,7 +97,7 @@ export class ReportNotesService {
   }
 
   async update(user: AuthUser, reportId: string, dto: CreateReportNoteDto) {
-    await this.getOwnedReport(user, reportId);
+    await this.getOwnedReport(user, reportId, true);
 
     const noteText = dto.note_text.trim();
 
@@ -118,7 +122,7 @@ export class ReportNotesService {
       throw new NotFoundException('Catatan tidak ditemukan.');
     }
 
-    if (existing.author_id !== user.id) {
+    if (user.role !== 'administrator' && existing.author_id !== user.id) {
       throw new ForbiddenException(
         'Kamu hanya dapat mengubah catatan milikmu sendiri.',
       );
@@ -128,7 +132,7 @@ export class ReportNotesService {
       .from('reports_notes')
       .update({ note_text: noteText })
       .eq('id', existing.id)
-      .eq('author_id', user.id)
+      .eq('author_id', existing.author_id)
       .select('id, report_id, author_id, note_text, created_at')
       .single();
 
@@ -138,7 +142,7 @@ export class ReportNotesService {
   }
 
   async remove(user: AuthUser, reportId: string) {
-    await this.getOwnedReport(user, reportId);
+    await this.getOwnedReport(user, reportId, true);
 
     const { data: existing, error: findError } = await this.client
       .from('reports_notes')
@@ -153,7 +157,7 @@ export class ReportNotesService {
       throw new NotFoundException('Catatan tidak ditemukan.');
     }
 
-    if (existing.author_id !== user.id) {
+    if (user.role !== 'administrator' && existing.author_id !== user.id) {
       throw new ForbiddenException(
         'Kamu hanya dapat menghapus catatan milikmu sendiri.',
       );
@@ -163,7 +167,7 @@ export class ReportNotesService {
       .from('reports_notes')
       .update({ is_delete: true })
       .eq('id', existing.id)
-      .eq('author_id', user.id)
+      .eq('author_id', existing.author_id)
       .eq('is_delete', false)
       .select('id')
       .maybeSingle();
